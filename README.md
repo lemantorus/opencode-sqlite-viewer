@@ -1,69 +1,82 @@
-# SQLite Viewer для OpenCode Desktop
+# SQLite Viewer for OpenCode Desktop
 
-GUI-плагин для OpenCode Desktop (Rune, контракт GUI-плагинов 1.22+): просмотр баз SQLite, таблиц, представлений, схемы и выполнение SQL-запросов.
+A GUI plugin for OpenCode Desktop (Rune, GUI plugin contract 1.22+): browse SQLite databases, tables, views and schema, and run SQL queries without leaving the app.
 
-Главная цель — скорость на больших базах:
+Built for large databases:
 
-- в интерфейс попадают только текущая страница строк (100–2000, по умолчанию 500) и видимая страница столбцов;
-- длинные значения в таблице показываются коротким превью; полное значение (до 64 КБ) подгружается по клику на строку;
-- SQLite работает в отдельном процессе-помощнике на Python 3 (`sqlite3` из стандартной библиотеки), поэтому UI-поток OpenCode не блокируется;
-- один процесс-помощник на открытую базу, не более 4 одновременно (давно не использованные останавливаются);
-- таблицы рисуются нативным `ui.table`, список объектов — виртуализированным `ui.virtualList`, тяжёлые поддеревья мемоизированы;
-- у запроса есть таймаут и кнопка «Остановить» (процесс-помощник перезапускается при следующем запросе).
+- only the current page of rows (100–2000, default 500) and the columns that fit the width reach the UI;
+- long values are shown as short previews; the full value (up to 64 KB) is loaded on demand when you click a row;
+- SQLite runs in a separate Python 3 helper process (`sqlite3` from the standard library), so the OpenCode UI thread is never blocked;
+- one helper process per open database, at most 4 at a time (idle ones are stopped);
+- tables use the native `ui.table`, the object list uses `ui.virtualList`, and heavy subtrees are memoized;
+- queries have a timeout and a Stop button; the helper is restarted on the next request.
 
-## Установка
+![SQLite Viewer showing a demo database](docs/screenshots/data.png)
 
-Плагин — это папка с `plugin.toml`, `init.js` и `lib/`. Никакой сборки не требуется.
+| SQL query | Schema |
+| --- | --- |
+| ![SQL query tab with a JOIN and result table](docs/screenshots/sql.png) | ![Schema tab with DDL, columns, foreign keys and indexes](docs/screenshots/schema.png) |
 
-1. Скопируйте папку `opencode-sqlite-viewer` в каталог установленных плагинов OpenCode Desktop:
+The screenshots use the synthetic demo database in [`examples/shop.sqlite`](examples/shop.sqlite) (made-up artists, customers and invoices).
+
+## Features
+
+- **Data** — page-by-page browsing of tables and views, click a column header to sort, rows-per-page selector, column paging for wide tables, copy the loaded rows as CSV.
+- **Row details** — click a row to see every value: types (`INTEGER`, `REAL`, `TEXT`, `BLOB`, `NULL`), full text / HEX BLOB preview (within the cache), copy a single value or the whole row.
+- **SQL query** — multi-line editor with line numbers, run with `Ctrl+Enter` (`Cmd+Enter` on macOS) or the Run button, multiple statements separated by `;`, result table, copy result as CSV, cancel a running query.
+- **Read-only by default** — the database is opened with `mode=ro`. Writes (`INSERT`/`UPDATE`/`DELETE`/DDL) require unchecking **Read-only** and confirming; after a write, schema and the open table refresh automatically.
+- **Schema** — syntax-highlighted DDL, columns (type, `PK`, `NOT NULL`, default), foreign keys, indexes and triggers.
+- **Explorer** — filter tables and views, column counts, resizable sidebar.
+- **Recent databases** — stored in the plugin store.
+- **Human-readable errors** — not a SQLite file, database locked, read-only write, timeout, and so on.
+
+## Installation
+
+The plugin is just a folder with `plugin.toml`, `init.js` and `lib/` — no build step.
+
+1. Clone the plugin into the OpenCode Desktop plugins directory:
 
    - Linux: `~/.local/share/rune-opencode.stable/plugins/sqlite-viewer/`
    - macOS: `~/Library/Application Support/rune-opencode.stable/plugins/sqlite-viewer/`
-   - Windows: `%APPDATA%\rune-opencode.stable\plugins\sqlite-viewer\`
+   - Windows: `%APPDATA%\rune-opencode.stable\plugins\sqlite-viewer/`
 
-   Канал (`stable` / `beta` / `dev`) в имени каталога данных может отличаться.
+   The channel in the data folder name (`stable` / `beta` / `dev`) may differ.
 
-2. Перезапустите OpenCode Desktop. При первом запуске приложение покажет запрос на включение плагина **SQLite Viewer** с запрашиваемой привилегией `process` — разрешите его.
+   ```sh
+   git clone https://github.com/lemantorus/opencode-sqlite-viewer.git \
+     ~/.local/share/rune-opencode.stable/plugins/sqlite-viewer
+   ```
 
-3. Откройте базу:
-   - кликните файл `.db`, `.sqlite`, `.sqlite3`, `.db3` или `.s3db` в панели файлов — откроется вкладка «SQLite Viewer»;
-   - либо выполните команду `SQLite: открыть базу данных` (палитра команд / `Ctrl+Alt+Q` / `/sqlite [путь]`);
-   - либо в боковой панели SQLite нажмите «Открыть файл базы…» или перетащите файл в панель.
+2. Restart OpenCode Desktop. On first launch the app asks to enable **SQLite Viewer** (requested capability: `process`) — allow it.
 
-Для разработки можно запускать без установки:
+3. Open a database:
+   - click a `.db`, `.sqlite`, `.sqlite3`, `.db3` or `.s3db` file in the file panel — it opens in a **SQLite Viewer** tab instead of “Binary file”;
+   - or run `SQLite: Open database` (command palette / `Ctrl+Alt+Q` / `/sqlite [path]`);
+   - or in the SQLite side panel click **Open database file…**, or drop a file onto the panel.
+
+For development, run without installing:
 
 ```sh
-opencode-desktop --plugin-dir /путь/к/opencode-sqlite-viewer --plugin-hot
+opencode-desktop --plugin-dir /path/to/opencode-sqlite-viewer --plugin-hot
 ```
 
-Для установки из npm-пакета/локального пути добавьте плагин в `plugins` в `opencode.jsonc`:
+To load it through config, add the plugin to `plugins` in `opencode.jsonc`:
 
 ```jsonc
 {
-  "plugins": ["/абсолютный/путь/к/opencode-sqlite-viewer"]
+  "plugins": ["/absolute/path/to/opencode-sqlite-viewer"]
 }
 ```
 
-## Возможности
+## Options
 
-- **Данные** — постраничный просмотр таблиц и представлений, сортировка по клику на заголовок, выбор числа строк на странице, постраничный просмотр столбцов для широких таблиц, копирование страницы в CSV.
-- **Строка данных** — клик по строке открывает все значения: типы (`INTEGER`, `REAL`, `TEXT`, `BLOB`, `NULL`), полный текст/BLOB в HEX (в пределах кэша), копирование значения и строки.
-- **SQL-запрос** — многострочный редактор с нумерацией строк, выполнение по `Ctrl+Enter` (на macOS `Cmd+Enter`) или кнопкой, несколько операторов через `;`, просмотр результата в таблице, копирование результата в CSV, отмена выполнения.
-- **Только чтение** — по умолчанию база открывается в режиме `mode=ro`. Запись (`INSERT/UPDATE/DELETE/DDL`) включается снятием галочки «Только чтение» после подтверждения; после изменения схема и открытая таблица обновляются автоматически.
-- **Схема** — DDL объекта с подсветкой синтаксиса, столбцы (тип, `PK`, `NOT NULL`, значение по умолчанию), внешние ключи, индексы, триггеры.
-- **Проводник** — поиск по таблицам/представлениям, число столбцов, изменяемая ширина панели.
-- **Недавние базы** — хранятся в сторе плагина.
-- **Ошибки** — понятные сообщения на русском (файл не SQLite, база занята, запись в read-only, таймаут).
-
-## Настройки
-
-Необязательные параметры передаются в объектной форме в `opencode.jsonc`:
+All options are optional and passed as an object entry in `opencode.jsonc`:
 
 ```jsonc
 {
   "plugins": [
     {
-      "package": "/абсолютный/путь/к/opencode-sqlite-viewer",
+      "package": "/absolute/path/to/opencode-sqlite-viewer",
       "options": {
         "queryTimeoutSeconds": 25,
         "queryLimit": 500,
@@ -75,43 +88,55 @@ opencode-desktop --plugin-dir /путь/к/opencode-sqlite-viewer --plugin-hot
 }
 ```
 
-| Параметр | По умолчанию | Описание |
+| Option | Default | Description |
 | --- | --- | --- |
-| `queryTimeoutSeconds` | `25` | Таймаут выполнения SQL-запроса в помощнике (3–120 с). После таймаута запрос прерывается, соединение остаётся рабочим. |
-| `queryLimit` | `500` | Максимум строк, возвращаемых вкладкой SQL-запроса (50–2000). |
-| `pageSize` | `500` | Начальный размер страницы вкладки «Данные» (50–2000). |
-| `pythonBinary` | авто | Путь/имя интерпретатора Python 3. По умолчанию ищутся `python3`, `python`, а на Windows ещё `py -3`. |
+| `queryTimeoutSeconds` | `25` | SQL query timeout in the helper (3–120 s). When exceeded, the query is interrupted and the connection stays usable. |
+| `queryLimit` | `500` | Maximum rows returned by the SQL query tab (50–2000). |
+| `pageSize` | `500` | Initial page size of the Data tab (50–2000). |
+| `pythonBinary` | auto | Path or name of the Python 3 interpreter. By default `python3`, `python`, and on Windows also `py -3`, are tried. |
 
-## Требования и ограничения
+## Requirements and limitations
 
-- Нужен Python 3.8+ с модулем `sqlite3` (входит в стандартную поставку Python). Проверка: `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`.
-- Плагин работает с локальными файлами на машине, где запущен OpenCode Desktop: SQLite читается процессом-помощником на клиенте. Для удалённых серверов/workspace путь может быть недоступен.
-- Запросы на запись выполняются реально и фиксируются сразу (autocommit); отмены изменений нет. Явные `BEGIN`/`COMMIT`/`ROLLBACK` поддерживаются.
-- Результат SQL-запроса ограничен `queryLimit` строками и первыми 64 столбцами; для остальных столбцов перечислите нужные в `SELECT`.
-- В таблице данных доступны все столбцы через постраничный просмотр; на одной странице — столько столбцов, сколько помещается по ширине.
-- Кэш значений строк ограничен (до 64 КБ на ячейку, до 6 МБ на результат, до 24 МБ суммарно); очень большие BLOB/текст показываются частично, с пометкой об обрезке.
-- Для BLOB в CSV/копировании используется HEX-представление.
+- Requires Python 3.8+ with the `sqlite3` module (bundled with Python). Check: `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`.
+- Works with local files on the machine running OpenCode Desktop: SQLite is read by the helper process on the client. Paths from a remote server/workspace may not be accessible.
+- Write queries are real and commit immediately (autocommit); there is no undo. Explicit `BEGIN`/`COMMIT`/`ROLLBACK` are supported.
+- SQL query results are limited to `queryLimit` rows and the first 64 columns; select the columns you need to see more.
+- Every table column is reachable through column paging in the Data tab; one page shows as many columns as fit the width.
+- The row cache is bounded (up to 64 KB per cell, 6 MB per result, 24 MB total); very large BLOBs/text are shown partially and marked as truncated.
+- BLOBs are copied/exported as HEX.
 
-## Структура
+## Demo database
+
+`examples/shop.sqlite` is a small synthetic SQLite database (artists, albums, tracks, customers, invoices, a view, indexes, a trigger) used for the screenshots and for quick local testing:
+
+```sh
+opencode-desktop --plugin-dir "$(pwd)" --plugin-hot
+# then in a session: /sqlite /absolute/path/to/examples/shop.sqlite
+```
+
+## Project layout
 
 ```text
 opencode-sqlite-viewer/
-├── plugin.toml          # манифест GUI-плагина (id sqlite-viewer, capability process)
-├── plugin.schema.json   # JSON Schema манифеста (для редактора)
-├── package.json         # экспорт ./gui-experimental -> ./plugin.toml
-├── init.js              # модель: сессии, процессы, действия, вкладки, команды
+├── plugin.toml          # GUI plugin manifest (id sqlite-viewer, capability process)
+├── plugin.schema.json   # manifest JSON Schema for editors
+├── package.json         # exports ./gui-experimental -> ./plugin.toml
+├── init.js              # model: sessions, helper process, actions, tabs, commands
 ├── lib/
-│   ├── view.js          # весь UI на @opencode/ui + мемоизация
-│   ├── worker.js        # запуск Python-помощника, JSON-RPC по stdin/stdout, отмена
-│   ├── helper.js        # встроенный исходник Python-помощника (SQLite, кэш, CSV)
-│   └── format.js        # форматирование, оценка ширины столбцов, плюрализация
+│   ├── view.js          # all UI on @opencode/ui + memoization and column layout
+│   ├── worker.js        # Python helper lifecycle, JSON-RPC over stdin/stdout, cancel
+│   ├── helper.js        # embedded Python helper source (SQLite, cache, CSV)
+│   └── format.js        # formatting, column width estimates, column decoration
+├── examples/shop.sqlite # synthetic demo database
+├── docs/screenshots/    # screenshots used in this README
+├── LICENSE
 └── README.md
 ```
 
-## Проверка вручную
+## Manual checks
 
-1. Откройте `.sqlite3` в панели файлов — должна появиться вкладка с таблицами, а не «Binary file».
-2. Выберите таблицу, попробуйте сортировку, следующую страницу и следующую страницу столбцов.
-3. Кликните строку — откроется диалог со значениями.
-4. На вкладке «SQL-запрос» выполните `SELECT sqlite_version();`, затем `UPDATE ...` в режиме «Только чтение» (должна быть ошибка), включите запись и повторите.
-5. На вкладке «Схема» проверьте DDL, столбцы, индексы и внешние ключи.
+1. Open `examples/shop.sqlite` in the file panel — a viewer tab with tables should open instead of a binary placeholder.
+2. Select a table; try sorting, the next row page and the next column page.
+3. Click a row — the row values dialog opens.
+4. On **SQL query**, run `SELECT sqlite_version();`, then an `UPDATE ...` while **Read-only** is on (it should fail), turn writes on and run it again.
+5. On **Schema**, check the DDL, columns, indexes and foreign keys.

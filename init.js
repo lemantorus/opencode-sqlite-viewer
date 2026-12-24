@@ -21,7 +21,7 @@ function clampInt(value, min, max, fallback) {
 }
 
 function errorMessage(error) {
-    if (!error) return "Неизвестная ошибка.";
+    if (!error) return "Unknown error.";
     return error.message ? String(error.message) : String(error);
 }
 
@@ -185,7 +185,7 @@ module.exports = plugin.defineWindow((ctx) => {
         for (const old of live) {
             if (over <= 0) break;
             if (old.metaLoading || old.data.loading || old.query.loading) continue;
-            old.worker.kill("Процесс остановлен из-за неактивности.");
+            old.worker.kill("Process stopped after being idle.");
             old.worker = null;
             over -= 1;
         }
@@ -204,7 +204,7 @@ module.exports = plugin.defineWindow((ctx) => {
         if (!s.worker) return;
         const worker = s.worker;
         s.worker = null;
-        worker.kill(reason || "Операция отменена.");
+        worker.kill(reason || "Operation cancelled.");
     }
 
     // ----- recent files / panel path -----------------------------------
@@ -231,11 +231,11 @@ module.exports = plugin.defineWindow((ctx) => {
         let paths = null;
         try {
             paths = await Workspace.PickFileAsync({
-                title: "Выберите базу данных SQLite",
+                title: "Choose a SQLite database",
                 extensions: ["db", "db3", "sqlite", "sqlite3", "s3db"],
             });
         } catch (error) {
-            showToast("Не удалось открыть диалог выбора файла", errorMessage(error), "error", 6000);
+            showToast("Could not open the file picker", errorMessage(error), "error", 6000);
             return;
         }
         if (!paths || paths.length === 0) return;
@@ -296,7 +296,7 @@ module.exports = plugin.defineWindow((ctx) => {
             s.metaLoading = false;
             s.refreshing = false;
             if (s.meta) {
-                showToast("Не удалось обновить базу данных", errorMessage(error), "error", 6500);
+                showToast("Could not refresh the database", errorMessage(error), "error", 6500);
             } else {
                 s.error = errorMessage(error);
             }
@@ -642,17 +642,17 @@ module.exports = plugin.defineWindow((ctx) => {
         if (hadMeta) {
             s.metaLoading = false;
             s.refreshing = false;
-            if (!s.meta) s.error = "Загрузка отменена.";
+            if (!s.meta) s.error = "Loading cancelled.";
         }
         if (hadData) {
             s.data.loading = false;
-            s.data.error = "Загрузка отменена.";
+            s.data.error = "Loading cancelled.";
         }
         if (hadQuery) {
             s.query.loading = false;
-            s.query.error = "Запрос отменён.";
+            s.query.error = "Query cancelled.";
         }
-        killWorker(s, "Операция отменена.");
+        killWorker(s, "Operation cancelled.");
         changed.Fire();
     }
 
@@ -666,7 +666,7 @@ module.exports = plugin.defineWindow((ctx) => {
         detail.error = "";
         detail.cells = null;
         detail.dbName = s.name;
-        detail.objectName = source === "query" ? "результат запроса" : s.selected || s.data.object;
+        detail.objectName = source === "query" ? "query result" : s.selected || s.data.object;
         detail.rowIndex = rowIndex;
         detail.source = source;
         detail.cacheId = cacheId;
@@ -715,16 +715,16 @@ module.exports = plugin.defineWindow((ctx) => {
             try {
                 const res = await request(s, "csv", { cache_id: cacheId, timeout: 20 }, 32);
                 System.CopyText(String(res.csv || ""));
-                showToast("CSV скопирован в буфер обмена", `${format.rowsLabel(res.rows || 0)} · ${format.bytes(String(res.csv || "").length)}`, "success", 3000);
+                showToast("CSV copied to clipboard", `${format.rowsLabel(res.rows || 0)} · ${format.bytes(String(res.csv || "").length)}`, "success", 3000);
             } catch (error) {
-                showToast("Не удалось скопировать CSV", errorMessage(error), "error", 6000);
+                showToast("Could not copy CSV", errorMessage(error), "error", 6000);
             }
         });
     }
 
     function copyText(text, title) {
         System.CopyText(String(text == null ? "" : text));
-        showToast(title || "Скопировано в буфер обмена", undefined, "success", 2200);
+        showToast(title || "Copied to clipboard", undefined, "success", 2200);
     }
 
     async function toggleReadonly(s, next) {
@@ -735,10 +735,10 @@ module.exports = plugin.defineWindow((ctx) => {
         }
         if (next === false) {
             const confirmed = await Dialog.ConfirmAsync({
-                title: "Разрешить изменение базы данных?",
-                body: `Запросы к «${s.name}» смогут изменять данные и схему. Включайте запись только если понимаете, что делаете.`,
-                confirmLabel: "Разрешить запись",
-                cancelLabel: "Только чтение",
+                title: "Allow database modifications?",
+                body: `Queries against "${s.name}" will be able to change data and schema. Enable writes only if you understand the risk.`,
+                confirmLabel: "Allow writes",
+                cancelLabel: "Read only",
                 destructive: true,
             });
             if (!confirmed) {
@@ -850,7 +850,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
     ctx.AddDialog({
         id: DIALOG_ID,
-        title: "Значения строки",
+        title: "Row values",
         size: "large",
         render: (view) => viewLib.renderRowDialog(env, view),
     });
@@ -858,7 +858,7 @@ module.exports = plugin.defineWindow((ctx) => {
     ctx.AddPanel({
         id: PANEL_ID,
         title: "SQLite",
-        description: "Просмотр базы данных SQLite и SQL-запросы",
+        description: "Browse SQLite databases and run SQL queries",
         icon: "archive",
         order: 45,
         width: 640,
@@ -875,9 +875,9 @@ module.exports = plugin.defineWindow((ctx) => {
 
     ctx.AddCommand({
         id: "open",
-        title: "SQLite: открыть базу данных",
-        description: "Просмотр таблиц и SQL-запросы к файлу SQLite в боковой панели",
-        keywords: "sqlite sql база данных database table viewer query запрос",
+        title: "SQLite: Open database",
+        description: "Browse tables and run SQL queries against a SQLite file in the side panel",
+        keywords: "sqlite sql database table viewer query rows browse",
         group: "SQLite",
         section: "session",
         bind: "mod+alt+q",
@@ -889,7 +889,7 @@ module.exports = plugin.defineWindow((ctx) => {
     ctx.AddMenuItem({
         menu: "session.panel",
         id: "open",
-        title: "SQLite: открыть базу данных",
+        title: "SQLite: Open database",
         icon: "archive",
         order: 55,
         when: (sessionId) => Boolean(sessionId) && Sessions.Get(sessionId) != null,
@@ -903,7 +903,7 @@ module.exports = plugin.defineWindow((ctx) => {
             if (s.worker) {
                 const worker = s.worker;
                 s.worker = null;
-                worker.kill("Плагин выгружен.");
+                worker.kill("Plugin unloaded.");
             }
         }
     });
