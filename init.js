@@ -147,6 +147,7 @@ module.exports = plugin.defineWindow((ctx) => {
                     messages: [],
                     wrote: false,
                     reqId: 0,
+                    helperOpen: true,
                 },
                 objFilter: "",
             };
@@ -162,6 +163,10 @@ module.exports = plugin.defineWindow((ctx) => {
         q.editor = ctx.CreateEditor("");
         q.editor.Submitted.Connect(() => {
             runQuery(s);
+        });
+        q.editor.Changed.Connect(() => {
+            // Live syntax preview in the SQL helper only needs redraws while the query tab shows.
+            if (s.tab === "query") changed.Fire();
         });
         q.filterEditor = ctx.CreateEditor("");
         q.filterEditor.Changed.Connect((text) => {
@@ -561,6 +566,19 @@ module.exports = plugin.defineWindow((ctx) => {
         });
     }
 
+    function insertSql(s, text) {
+        ensureEditors(s);
+        const q = s.query;
+        if (!q.editor) return;
+        q.editor.Insert(String(text == null ? "" : text));
+        q.editor.Focus();
+    }
+
+    function toggleSqlHelper(s) {
+        s.query.helperOpen = !s.query.helperOpen;
+        changed.Fire();
+    }
+
     function runQuery(s) {
         const q = s.query;
         if (q.loading) return;
@@ -810,6 +828,8 @@ module.exports = plugin.defineWindow((ctx) => {
         selectObject,
         setTab,
         openQueryFor,
+        insertSql,
+        toggleSqlHelper,
         // data tab
         sortData,
         gotoPage,
