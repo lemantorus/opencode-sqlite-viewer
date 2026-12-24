@@ -1,0 +1,32 @@
+{
+  "name": "opencode-sqlite-viewer",
+  "version": "1.0.0",
+  "description": "Fast SQLite database viewer and SQL query panel for OpenCode Desktop",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lemantorus/opencode-sqlite-viewer.git"
+  },
+  "homepage": "https://github.com/lemantorus/opencode-sqlite-viewer#readme",
+  "bugs": {
+    "url": "https://github.com/lemantorus/opencode-sqlite-viewer/issues"
+  },
+  "exports": {
+    "./gui-experimental": "./plugin.toml"
+  },
+  "files": [
+    "plugin.toml",
+    "plugin.schema.json",
+    "init.js",
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-desktop",
+    "plugin",
+    "sqlite",
+    "sql"
+  ]
+}

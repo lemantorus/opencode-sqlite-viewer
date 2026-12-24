@@ -1,0 +1,18 @@
+#:schema ./plugin.schema.json
+id = "sqlite-viewer"
+name = "SQLite Viewer"
+version = "1.0.0"
+contract = "1.22"
+description = "Быстрый просмотр баз данных SQLite и выполнение SQL-запросов в OpenCode Desktop"
+entry = "init.js"
+capabilities = ["process"]
+os = ["windows", "macos", "linux"]
+license = "MIT"
+
+[[stores]]
+name = "recent"
+scope = "global"
+
+[[stores]]
+name = "page-size"
+scope = "global"
