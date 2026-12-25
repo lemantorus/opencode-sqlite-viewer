@@ -11,15 +11,13 @@ Built for large databases:
 - tables use the native `ui.table`, the object list uses `ui.virtualList`, and heavy subtrees are memoized;
 - queries have a timeout and a Stop button; the helper is restarted on the next request.
 
-![SQLite Viewer demo: browsing invoices, typing a SQL query with live highlighting, running it and checking schema](docs/screenshots/demo.gif)
-
-Screenshots of each tab:
+Screenshots:
 
 ![SQLite Viewer showing a demo database](docs/screenshots/data.png)
 
 | SQL query | Schema |
 | --- | --- |
-| ![SQL query tab with live SQL helper preview and result table](docs/screenshots/sql.png) | ![Schema tab with DDL, columns, foreign keys and indexes](docs/screenshots/schema.png) |
+| ![SQL query tab with inline syntax highlighting, line numbers and a result table](docs/screenshots/sql.png) | ![Schema tab with DDL, columns, foreign keys and indexes](docs/screenshots/schema.png) |
 
 The screenshots use the synthetic demo database in [`examples/shop.sqlite`](examples/shop.sqlite) (made-up artists, customers and invoices).
 
@@ -27,7 +25,7 @@ The screenshots use the synthetic demo database in [`examples/shop.sqlite`](exam
 
 - **Data** — page-by-page browsing of tables and views, click a column header to sort, rows-per-page selector, column paging for wide tables, copy the loaded rows as CSV.
 - **Row details** — click a row to see every value: types (`INTEGER`, `REAL`, `TEXT`, `BLOB`, `NULL`), full text / HEX BLOB preview (within the cache), copy a single value or the whole row.
-- **SQL query** — multi-line editor with line numbers, live **SQL helper** panel with syntax-highlighted preview that updates as you type and clickable keyword chips that insert at the caret, run with `Ctrl+Enter` (`Cmd+Enter` on macOS) or the Run button, multiple statements separated by `;`, result table, copy result as CSV, cancel a running query.
+- **SQL query** — a custom inline SQL editor with VS Code-style syntax highlighting inside the editable field, line numbers, undo/redo, selection, copy/cut/paste and an autocomplete popup: type `SE` and pick `SELECT` (keywords, functions, types, tables/views and the selected table's columns; `Tab`/`Enter` accepts, arrows navigate, `Esc` closes). Run with `Ctrl+Enter` (`Cmd+Enter` on macOS) or the Run button, multiple statements separated by `;`, result table, copy result as CSV, cancel a running query. If RGBA surfaces are unavailable, it falls back to the host `ui.field` plus a live-highlighted SQL helper panel.
 - **Read-only by default** — the database is opened with `mode=ro`. Writes (`INSERT`/`UPDATE`/`DELETE`/DDL) require unchecking **Read-only** and confirming; after a write, schema and the open table refresh automatically.
 - **Schema** — syntax-highlighted DDL, columns (type, `PK`, `NOT NULL`, default), foreign keys, indexes and triggers.
 - **Explorer** — filter tables and views, column counts, resizable sidebar.
@@ -130,6 +128,8 @@ opencode-sqlite-viewer/
 │   ├── view.js          # all UI on @opencode/ui + memoization and column layout
 │   ├── worker.js        # Python helper lifecycle, JSON-RPC over stdin/stdout, cancel
 │   ├── helper.js        # embedded Python helper source (SQLite, cache, CSV)
+│   ├── sql-editor.js    # custom inline SQL editor on ui.surface (tokenizer, keys, autocomplete)
+│   ├── sql-font.js      # embedded 8x18 bitmap font for the editor
 │   └── format.js        # formatting, column width estimates, column decoration
 ├── examples/shop.sqlite # synthetic demo database
 ├── docs/screenshots/    # screenshots used in this README
@@ -142,5 +142,6 @@ opencode-sqlite-viewer/
 1. Open `examples/shop.sqlite` in the file panel — a viewer tab with tables should open instead of a binary placeholder.
 2. Select a table; try sorting, the next row page and the next column page.
 3. Click a row — the row values dialog opens.
-4. On **SQL query**, type a query and check the live syntax preview in **SQL helper**, click a keyword chip to insert it, run `SELECT sqlite_version();`, then an `UPDATE ...` while **Read-only** is on (it should fail), turn writes on and run it again.
-5. On **Schema**, check the DDL, columns, indexes and foreign keys.
+4. Resize the panel or switch the app theme — the SQL editor surface re-renders to match.
+5. On **SQL query**, type `SE` and accept the `SELECT` suggestion with `Tab`; check inline highlighting, run `SELECT sqlite_version();`, then an `UPDATE ...` while **Read-only** is on (it should fail), turn writes on and run it again.
+6. On **Schema**, check the DDL, columns, indexes and foreign keys.

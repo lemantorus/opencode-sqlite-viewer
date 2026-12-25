@@ -7,6 +7,7 @@ const ui = require("@opencode/ui");
 const format = require("./lib/format.js");
 const viewLib = require("./lib/view.js");
 const { WorkerClient, resetBackend } = require("./lib/worker.js");
+const sqlEditor = require("./lib/sql-editor.js");
 
 const PANEL_ID = "main";
 const DIALOG_ID = "row";
@@ -63,8 +64,9 @@ module.exports = plugin.defineWindow((ctx) => {
     const Console = ctx.GetService("Console");
     const Sessions = ctx.GetService("Sessions");
     const App = ctx.GetService("App");
+    const Images = ctx.GetService("Images");
 
-    const services = { Process, Workspace, Layout, Dialog, Toast, Store, System, Console, Sessions, App };
+    const services = { Process, Workspace, Layout, Dialog, Toast, Store, System, Console, Sessions, App, Images };
     const options = ctx.options || {};
     const platform = ["windows", "macos", "linux"].includes(App.Platform) ? App.Platform : "linux";
     const queryTimeout = clampInt(options.queryTimeoutSeconds, 3, 120, 25);
@@ -148,6 +150,7 @@ module.exports = plugin.defineWindow((ctx) => {
                     wrote: false,
                     reqId: 0,
                     helperOpen: true,
+                    custom: sqlEditor.createSqlEditor(),
                 },
                 objFilter: "",
             };
@@ -559,6 +562,10 @@ module.exports = plugin.defineWindow((ctx) => {
             ? format.queryForObject(obj, 100)
             : "SELECT name, type, sql\nFROM sqlite_master\nWHERE type IN ('table', 'view')\nORDER BY name;";
         s.tab = "query";
+        if (!s.query.custom.failed) {
+            sqlEditor.setText(env, s, sql, true);
+            return;
+        }
         s.query.editor.SetText(sql);
         changed.Fire();
         task.defer(() => {
@@ -569,6 +576,10 @@ module.exports = plugin.defineWindow((ctx) => {
     function insertSql(s, text) {
         ensureEditors(s);
         const q = s.query;
+        if (q.custom.ready) {
+            sqlEditor.insertAtCaret(env, s, text);
+            return;
+        }
         if (!q.editor) return;
         q.editor.Insert(String(text == null ? "" : text));
         q.editor.Focus();
@@ -582,11 +593,15 @@ module.exports = plugin.defineWindow((ctx) => {
     function runQuery(s) {
         const q = s.query;
         if (q.loading) return;
-        const sql = q.editor ? q.editor.Text() : "";
+        const sql = q.custom.ready ? q.custom.text : q.editor ? q.editor.Text() : "";
         if (!sql.trim()) {
-            task.defer(() => {
-                if (q.editor) q.editor.Focus();
-            });
+            if (q.custom.ready) {
+                task.defer(() => Layout.Focus("sql-surface"));
+            } else {
+                task.defer(() => {
+                    if (q.editor) q.editor.Focus();
+                });
+            }
             return;
         }
         const reqId = q.reqId + 1;
@@ -830,6 +845,12 @@ module.exports = plugin.defineWindow((ctx) => {
         openQueryFor,
         insertSql,
         toggleSqlHelper,
+        setupSqlSurface: (s, width, height, dark) => sqlEditor.setup(env, s, width, height, dark),
+        sqlKeyDown: (s, ev) => sqlEditor.onKeyDown(env, s, ev),
+        sqlPointerDown: (s, ev) => sqlEditor.onPointerDown(env, s, ev),
+        sqlPointerMove: (s, ev) => sqlEditor.onPointerMove(env, s, ev),
+        sqlPointerUp: (s) => sqlEditor.onPointerUp(env, s),
+        sqlScroll: (s, ev) => sqlEditor.onScroll(env, s, ev),
         // data tab
         sortData,
         gotoPage,
@@ -920,6 +941,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
     ctx.Disposing.Connect(() => {
         for (const s of sessions.values()) {
+            sqlEditor.dispose(env, s);
             if (s.worker) {
                 const worker = s.worker;
                 s.worker = null;
