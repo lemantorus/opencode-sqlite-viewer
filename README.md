@@ -11,6 +11,8 @@ Built for large databases:
 - tables use the native `ui.table`, the object list uses `ui.virtualList`, and heavy subtrees are memoized;
 - queries have a timeout and a Stop button; the helper is restarted on the next request.
 
+![SQLite Viewer demo: browse invoices, type SE to get the SELECT suggestion, run a highlighted SQL query and open Schema](docs/screenshots/demo.gif)
+
 Screenshots:
 
 ![SQLite Viewer showing a demo database](docs/screenshots/data.png)
