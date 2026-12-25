@@ -2,7 +2,7 @@
 id = "sqlite-viewer"
 name = "SQLite Viewer"
 version = "1.0.0"
-contract = "1.22"
+contract = "1.15"
 description = "Fast SQLite database viewer and SQL query panel for OpenCode Desktop"
 entry = "init.js"
 capabilities = ["process", "clipboard-read"]

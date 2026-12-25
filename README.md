@@ -101,6 +101,7 @@ All options are optional and passed as an object entry in `opencode.jsonc`:
 
 - Requires Python 3.8+ with the `sqlite3` module (bundled with Python). Check: `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`.
 - Works with local files on the machine running OpenCode Desktop: SQLite is read by the helper process on the client. Paths from a remote server/workspace may not be accessible.
+- Runs on OpenCode Desktop hosts implementing GUI plugin contract 1.15+ (declared contract: 1.15). On hosts older than 1.22 (`ui.tabs`, `ui.table`, `ui.progressBar`, `splitPane`, `captureKeys` unavailable) the plugin automatically uses button tabs, a virtualized fallback table, and guarded optional props; `Mod+Enter`/Tab capture depends on the host version, while the Run button and Enter-to-accept autocomplete still work.
 - Write queries are real and commit immediately (autocommit); there is no undo. Explicit `BEGIN`/`COMMIT`/`ROLLBACK` are supported.
 - SQL query results are limited to `queryLimit` rows and the first 64 columns; select the columns you need to see more.
 - Every table column is reachable through column paging in the Data tab; one page shows as many columns as fit the width.

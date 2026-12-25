@@ -84,6 +84,8 @@ module.exports = plugin.defineWindow((ctx) => {
 
     /** @type {any} */
     const env = { ctx, services, options, platform, queryTimeout, queryLimit, changed, recent, pageSizeStore, panelPath };
+    const contractNumber = parseFloat(String(ctx.contract || "1.0"));
+    env.hostSupports122 = isFinite(contractNumber) && contractNumber >= 1.22;
     resetBackend(env);
 
     /** @type {Map<string, any>} */
